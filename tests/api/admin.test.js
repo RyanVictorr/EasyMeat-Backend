@@ -42,13 +42,7 @@ jest.mock('../../src/config/cloudinary', () => ({
 const app = require('../../src/app');
 const env = require('../../src/config/env');
 
-const {
-  sequelize,
-  usuario,
-  anuncio,
-  anuncioImagem,
-  banner,
-} = require('../../src/models');
+const { sequelize, usuario, anuncio, anuncioImagem, banner } = require('../../src/models');
 
 const emailsCriados = [];
 const anunciosCriados = [];
@@ -59,9 +53,7 @@ let bancoConectado = false;
 const senhaTeste = 'Senha@123';
 
 function gerarEmailTeste() {
-  const identificador = `${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
+  const identificador = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   const email = `admin-${identificador}@easymeat.test`;
 
@@ -93,7 +85,7 @@ async function criarAnuncio(usuarioId, dadosAdicionais = {}) {
     categoria: 'BOVINA',
     tipoCarne: 'Picanha',
     quantidade: 100,
-    preco: 35.90,
+    preco: 35.9,
     cidade: 'São Paulo',
     estado: 'SP',
     status: 'ATIVO',
@@ -133,9 +125,7 @@ function extrairCookie(resposta) {
     throw new Error('Cookie de autenticação não encontrado.');
   }
 
-  const cookie = cookies.find((item) =>
-    item.startsWith(`${env.jwt_cookie_nome}=`)
-  );
+  const cookie = cookies.find((item) => item.startsWith(`${env.jwt_cookie_nome}=`));
 
   if (!cookie) {
     throw new Error('Cookie JWT não encontrado.');
@@ -145,12 +135,10 @@ function extrairCookie(resposta) {
 }
 
 async function autenticarUsuario(email) {
-  const resposta = await request(app)
-    .post('/auth/login')
-    .send({
-      email,
-      senha: senhaTeste,
-    });
+  const resposta = await request(app).post('/auth/login').send({
+    email,
+    senha: senhaTeste,
+  });
 
   expect(resposta.status).toBe(200);
 
@@ -163,9 +151,7 @@ beforeAll(async () => {
   }
 
   if (sequelize.config.database === env.banco.database) {
-    throw new Error(
-      'O banco de testes não pode ser o mesmo banco de desenvolvimento.'
-    );
+    throw new Error('O banco de testes não pode ser o mesmo banco de desenvolvimento.');
   }
 
   await sequelize.authenticate();
@@ -184,7 +170,7 @@ afterAll(async () => {
               [Op.in]: bannersCriados,
             },
           },
-      });
+        });
       }
 
       if (anunciosCriados.length > 0) {
@@ -235,9 +221,7 @@ describe('API - Operações administrativas', () => {
       .send({ status: 'BLOQUEADO' });
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.message).toBe(
-      'Status do usuário atualizado com sucesso.'
-    );
+    expect(resposta.body.message).toBe('Status do usuário atualizado com sucesso.');
 
     await comprador.reload();
 
@@ -256,9 +240,7 @@ describe('API - Operações administrativas', () => {
       .send({ status: 'ATIVO' });
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.message).toBe(
-      'Status do usuário atualizado com sucesso.'
-    );
+    expect(resposta.body.message).toBe('Status do usuário atualizado com sucesso.');
 
     await comprador.reload();
 
@@ -316,9 +298,7 @@ describe('API - Operações administrativas', () => {
       .send({ status: 'BLOQUEADO' });
 
     expect(resposta.status).toBe(403);
-    expect(resposta.body.message).toBe(
-      'Você não pode bloquear sua própria conta.'
-    );
+    expect(resposta.body.message).toBe('Você não pode bloquear sua própria conta.');
 
     await admin.reload();
 
@@ -337,9 +317,7 @@ describe('API - Operações administrativas', () => {
       .send({ status: 'BLOQUEADO' });
 
     expect(resposta.status).toBe(403);
-    expect(resposta.body.message).toBe(
-      'Acesso permitido apenas para administradores.'
-    );
+    expect(resposta.body.message).toBe('Acesso permitido apenas para administradores.');
 
     await comprador.reload();
 
@@ -362,9 +340,7 @@ describe('API - Operações administrativas', () => {
 
     const cookie = await autenticarUsuario(admin.email);
 
-    const resposta = await request(app)
-      .get('/admin/anuncios')
-      .set('Cookie', cookie);
+    const resposta = await request(app).get('/admin/anuncios').set('Cookie', cookie);
 
     expect(resposta.status).toBe(200);
 
@@ -397,9 +373,7 @@ describe('API - Operações administrativas', () => {
       .set('Cookie', cookie);
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.message).toBe(
-      'Anúncio removido com sucesso.'
-    );
+    expect(resposta.body.message).toBe('Anúncio removido com sucesso.');
 
     await novoAnuncio.reload();
 
@@ -434,9 +408,7 @@ describe('API - Operações administrativas', () => {
       .set('Cookie', cookie);
 
     expect(resposta.status).toBe(403);
-    expect(resposta.body.message).toBe(
-      'Acesso permitido apenas para administradores.'
-    );
+    expect(resposta.body.message).toBe('Acesso permitido apenas para administradores.');
 
     await novoAnuncio.reload();
 
@@ -456,9 +428,7 @@ describe('API - Operações administrativas', () => {
 
     const cookie = await autenticarUsuario(admin.email);
 
-    const resposta = await request(app)
-      .get('/admin/banners')
-      .set('Cookie', cookie);
+    const resposta = await request(app).get('/admin/banners').set('Cookie', cookie);
 
     expect(resposta.status).toBe(200);
 
@@ -485,20 +455,14 @@ describe('API - Operações administrativas', () => {
       .set('Cookie', cookie)
       .field('titulo', 'Novo banner institucional')
       .field('link', 'https://easymeat.com')
-      .attach(
-        'imagem',
-        Buffer.from('imagem fictícia para teste'),
-        {
-          filename: 'banner.png',
-          contentType: 'image/png',
-        }
-      );
+      .attach('imagem', Buffer.from('imagem fictícia para teste'), {
+        filename: 'banner.png',
+        contentType: 'image/png',
+      });
 
     expect(resposta.status).toBe(201);
     expect(resposta.body.titulo).toBe('Novo banner institucional');
-    expect(resposta.body.imagem).toBe(
-      'https://teste.easymeat.com/banner-teste.jpg'
-    );
+    expect(resposta.body.imagem).toBe('https://teste.easymeat.com/banner-teste.jpg');
 
     bannersCriados.push(resposta.body.id);
 
@@ -506,9 +470,7 @@ describe('API - Operações administrativas', () => {
 
     expect(bannerSalvo).not.toBeNull();
     expect(bannerSalvo.titulo).toBe('Novo banner institucional');
-    expect(bannerSalvo.imagemPublicId).toBe(
-      'easymeat-test/banner-teste'
-    );
+    expect(bannerSalvo.imagemPublicId).toBe('easymeat-test/banner-teste');
   });
 
   test('ADM-013: deve rejeitar cadastro de banner sem imagem', async () => {
@@ -521,9 +483,7 @@ describe('API - Operações administrativas', () => {
       .field('titulo', 'Banner sem imagem');
 
     expect(resposta.status).toBe(400);
-    expect(resposta.body.message).toBe(
-      'A imagem do banner é obrigatória.'
-    );
+    expect(resposta.body.message).toBe('A imagem do banner é obrigatória.');
   });
 
   test('ADM-014: administrador deve atualizar banner com nova imagem', async () => {
@@ -539,30 +499,20 @@ describe('API - Operações administrativas', () => {
       .put(`/admin/banners/${bannerOriginal.id}`)
       .set('Cookie', cookie)
       .field('titulo', 'Banner atualizado')
-      .attach(
-        'imagem',
-        Buffer.from('nova imagem fictícia para teste'),
-        {
-          filename: 'banner-atualizado.png',
-          contentType: 'image/png',
-        }
-      );
+      .attach('imagem', Buffer.from('nova imagem fictícia para teste'), {
+        filename: 'banner-atualizado.png',
+        contentType: 'image/png',
+      });
 
     expect(resposta.status).toBe(200);
     expect(resposta.body.titulo).toBe('Banner atualizado');
-    expect(resposta.body.imagem).toBe(
-      'https://teste.easymeat.com/banner-teste.jpg'
-    );
+    expect(resposta.body.imagem).toBe('https://teste.easymeat.com/banner-teste.jpg');
 
     await bannerOriginal.reload();
 
     expect(bannerOriginal.titulo).toBe('Banner atualizado');
-    expect(bannerOriginal.imagem).toBe(
-      'https://teste.easymeat.com/banner-teste.jpg'
-    );
-    expect(bannerOriginal.imagemPublicId).toBe(
-      'easymeat-test/banner-teste'
-    );
+    expect(bannerOriginal.imagem).toBe('https://teste.easymeat.com/banner-teste.jpg');
+    expect(bannerOriginal.imagemPublicId).toBe('easymeat-test/banner-teste');
   });
 
   test('ADM-015: administrador deve excluir banner', async () => {
@@ -577,9 +527,7 @@ describe('API - Operações administrativas', () => {
       .set('Cookie', cookie);
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.message).toBe(
-      'Banner removido com sucesso.'
-    );
+    expect(resposta.body.message).toBe('Banner removido com sucesso.');
 
     const bannerExcluido = await banner.findByPk(bannerCriado.id);
 
@@ -598,5 +546,4 @@ describe('API - Operações administrativas', () => {
 
     expect(resposta.status).toBe(404);
   });
-
 });

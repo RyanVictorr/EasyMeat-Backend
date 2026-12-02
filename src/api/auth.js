@@ -1,19 +1,19 @@
 const express = require('express');
 const { body } = require('express-validator');
 const env = require('../config/env');
-const { usuario, recuperacaoSenha } = require('../models');
+const { sequelize, usuario, recuperacaoSenha } = require('../models');
 const AuthServico = require('../services/auth');
 const { validarRequisicao, tratarErro } = require('./helpers');
 const validarCpf = require('../validation/cpf');
 
 const rota = express.Router();
-const authServico = new AuthServico(usuario, recuperacaoSenha);
+const authServico = new AuthServico(usuario, recuperacaoSenha, sequelize);
 
 const cookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
   secure: env.node_env === 'production',
-  maxAge: 7 * 24  * 60 * 60 * 1000,
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
 function validarCpfRegra(value, { req }) {
@@ -35,7 +35,10 @@ rota.post(
     body('estado').trim().isLength({ min: 2, max: 2 }).withMessage('Estado inválido.'),
     body('tipoUsuario').isIn(['COMPRADOR', 'VENDEDOR']).withMessage('Tipo de usuário inválido.'),
     body('cpf').custom(validarCpfRegra),
-    body('cep').optional({ checkFalsy: true }).isLength({ min: 8, max: 9 }).withMessage('CEP inválido.'),
+    body('cep')
+      .optional({ checkFalsy: true })
+      .isLength({ min: 8, max: 9 })
+      .withMessage('CEP inválido.'),
   ],
   validarRequisicao,
   async (req, res) => {
@@ -111,7 +114,9 @@ rota.post(
   '/redefinir-senha',
   [
     body('token').trim().notEmpty().withMessage('Token é obrigatório.'),
-    body('novaSenha').isLength({ min: 6 }).withMessage('A nova senha deve ter no mínimo 6 caracteres.'),
+    body('novaSenha')
+      .isLength({ min: 6 })
+      .withMessage('A nova senha deve ter no mínimo 6 caracteres.'),
   ],
   validarRequisicao,
   async (req, res) => {

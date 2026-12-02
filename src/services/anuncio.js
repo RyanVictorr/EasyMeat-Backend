@@ -35,8 +35,10 @@ class AnuncioServico {
     if (filtros.categoria) where.categoria = filtros.categoria;
     if (filtros.cidade) where.cidade = { [Op.iLike]: `%${filtros.cidade}%` };
     if (filtros.estado) where.estado = String(filtros.estado).toUpperCase();
-    if (filtros.precoMin) where.preco = { ...(where.preco || {}), [Op.gte]: Number(filtros.precoMin) };
-    if (filtros.precoMax) where.preco = { ...(where.preco || {}), [Op.lte]: Number(filtros.precoMax) };
+    if (filtros.precoMin)
+      where.preco = { ...(where.preco || {}), [Op.gte]: Number(filtros.precoMin) };
+    if (filtros.precoMax)
+      where.preco = { ...(where.preco || {}), [Op.lte]: Number(filtros.precoMax) };
     if (filtros.destaque !== undefined && filtros.destaque !== '') {
       where.destaque = toBoolean(filtros.destaque);
     }
@@ -89,9 +91,7 @@ class AnuncioServico {
         destaque: true,
       },
       include: this.montarInclude(),
-      order: [
-        ['criadoEm', 'DESC'],
-      ],
+      order: [['criadoEm', 'DESC']],
       limit: Math.max(Math.min(Number(limite) || 6, 20), 1),
     });
 
@@ -139,51 +139,99 @@ class AnuncioServico {
     await this.salvarImagens(anuncio.id, arquivos);
 
     return this.buscarPorId(anuncio.id);
+  } 
+
+async atualizar(id, usuarioId, dados, arquivos = [], opcoes = {}) {
+  const anuncio = await this.anuncio.findByPk(id, {
+    include: [
+      {
+        model: this.anuncioImagem,
+        as: 'imagensAnuncio',
+      },
+    ],
+  });
+
+  if (!anuncio || anuncio.status === 'EXCLUIDO') {
+    throw criarErro('Anúncio não encontrado.', 404);
   }
 
-  async atualizar(id, usuarioId, dados, arquivos = [], opcoes = {}) {
-    const anuncio = await this.anuncio.findByPk(id, {
-      include: [
-        {
-          model: this.anuncioImagem,
-          as: 'imagensAnuncio',
-        },
-      ],
-    });
+  if (!opcoes.admin && anuncio.usuarioId !== usuarioId) {
+    throw criarErro('Você não tem permissão para editar este anúncio.', 403);
+  }
 
-    if (!anuncio || anuncio.status === 'EXCLUIDO') {
-      throw criarErro('Anúncio não encontrado.', 404);
+  const camposPermitidos = [
+    'titulo',
+    'descricao',
+    'categoria',
+    'tipoCarne',
+    'quantidade',
+    'preco',
+    'cidade',
+    'estado',
+    'status',
+  ];
+
+  camposPermitidos.forEach((campo) => {
+    if (dados[campo] !== undefined) {
+      anuncio[campo] = ['quantidade', 'preco'].includes(campo)
+        ? Number(dados[campo])
+        : campo === 'estado'
+          ? String(dados[campo]).toUpperCase()
+          : dados[campo];
     }
+  });
 
-    if (!opcoes.admin && anuncio.usuarioId !== usuarioId) {
-      throw criarErro('Você não tem permissão para editar este anúncio.', 403);
-    }
+  if (dados.destaque !== undefined) {
+    anuncio.destaque = toBoolean(dados.destaque);
+  }
 
-    const camposPermitidos = ['titulo', 'descricao', 'categoria', 'tipoCarne', 'quantidade', 'preco', 'cidade', 'estado', 'status'];
-    camposPermitidos.forEach((campo) => {
-      if (dados[campo] !== undefined) {
-        anuncio[campo] = ['quantidade', 'preco'].includes(campo)
-          ? Number(dados[campo])
-          : campo === 'estado'
-            ? String(dados[campo]).toUpperCase()
-            : dados[campo];
-      }
-    });
+  // Prepara as imagens novas antes de remover as antigas.
+  let imagensNovas = [];
 
-    if (dados.destaque !== undefined) {
-      anuncio.destaque = toBoolean(dados.destaque);
-    }
+  if (arquivos.length > 0) {
+    imagensNovas = await this.salvarImagens(anuncio.id, arquivos);
+  }
 
+  try {
     await anuncio.save();
+  } catch (erro) {
+    // Se a atualização falhar, tenta remover as imagens novas.
+    if (imagensNovas.length > 0) {
+      const resultadoRemocao = await this.removerImagensDoAnuncio(
+        imagensNovas
+      );
 
-    if (arquivos.length > 0) {
-      await this.removerImagensDoAnuncio(anuncio.imagensAnuncio || []);
-      await this.anuncioImagem.destroy({ where: { anuncioId: anuncio.id } });
-      await this.salvarImagens(anuncio.id, arquivos);
+      // Exclui somente os registros das imagens efetivamente removidas.
+      if (resultadoRemocao.removidas.length > 0) {
+        await this.anuncioImagem.destroy({
+          where: {
+            id: resultadoRemocao.removidas.map((imagem) => imagem.id),
+          },
+        });
+      }
     }
 
-    return this.buscarPorId(anuncio.id);
+    throw erro;
   }
+
+  // Após salvar o anúncio, tenta remover as imagens antigas.
+  if (arquivos.length > 0) {
+    const resultadoRemocao = await this.removerImagensDoAnuncio(
+      anuncio.imagensAnuncio || []
+    );
+
+    // Preserva no banco as imagens cuja remoção falhou.
+    if (resultadoRemocao.removidas.length > 0) {
+      await this.anuncioImagem.destroy({
+        where: {
+          id: resultadoRemocao.removidas.map((imagem) => imagem.id),
+        },
+      });
+    }
+  }
+
+  return this.buscarPorId(anuncio.id);
+}
 
   async excluir(id, usuarioId, opcoes = {}) {
     const anuncio = await this.anuncio.findByPk(id);
@@ -217,7 +265,9 @@ class AnuncioServico {
     await anuncio.save();
 
     return {
-      message: anuncio.destaque ? 'Destaque ativado com sucesso.' : 'Destaque removido com sucesso.',
+      message: anuncio.destaque
+        ? 'Destaque ativado com sucesso.'
+        : 'Destaque removido com sucesso.',
       anuncio: await this.buscarPorId(id),
     };
   }
@@ -233,24 +283,97 @@ class AnuncioServico {
 
     return anuncios.map((item) => serializarAnuncio(item));
   }
+  
+async salvarImagens(anuncioId, arquivos = []) {
+  const imagensSalvas = [];
+  const uploadsRealizados = [];
 
-  async salvarImagens(anuncioId, arquivos = []) {
+  try {
     for (const [indice, arquivo] of arquivos.entries()) {
       const upload = await uploadImagem(arquivo.path, 'anuncios');
-      await this.anuncioImagem.create({
+
+      // Registra imediatamente o upload realizado.
+      const uploadRealizado = {
+        publicId: upload.publicId,
+        url: upload.url,
+        registro: null,
+      };
+
+      uploadsRealizados.push(uploadRealizado);
+
+      const imagem = await this.anuncioImagem.create({
         anuncioId,
         url: upload.url,
         publicId: upload.publicId,
         ordem: indice,
       });
+
+      // Vincula o upload ao registro criado no banco.
+      uploadRealizado.registro = imagem;
+
+      imagensSalvas.push(imagem);
+    }
+
+    return imagensSalvas;
+  } catch (erro) {
+    // Tenta remover os arquivos enviados durante a operação.
+    const resultadoRemocao = await this.removerImagensDoAnuncio(
+      uploadsRealizados
+    );
+
+    // Identifica os registros cujas imagens foram removidas.
+    const registrosRemovidos = resultadoRemocao.removidas
+      .filter((imagem) => imagem.registro)
+      .map((imagem) => imagem.registro.id);
+
+    // Exclui somente os registros das imagens efetivamente removidas.
+    if (registrosRemovidos.length > 0) {
+      await this.anuncioImagem.destroy({
+        where: {
+          id: registrosRemovidos,
+        },
+      });
+    }
+
+    throw erro;
+  }
+}
+
+  
+
+async removerImagensDoAnuncio(imagens = []) {
+  const removidas = [];
+  const falhas = [];
+
+  for (const imagem of imagens) {
+    try {
+      const removida = await removerImagem(
+        imagem.publicId,
+        imagem.url
+      );
+
+      if (removida) {
+        removidas.push(imagem);
+      } else {
+        falhas.push({
+          imagem,
+          erro: 'A remoção não foi confirmada.',
+        });
+      }
+    } catch (erro) {
+      falhas.push({
+        imagem,
+        erro: erro.message,
+      });
     }
   }
 
-  async removerImagensDoAnuncio(imagens = []) {
-    for (const imagem of imagens) {
-      await removerImagem(imagem.publicId, imagem.url).catch(() => null);
-    }
-  }
+  return {
+    removidas,
+    falhas,
+  };
+}
+
 }
 
 module.exports = AnuncioServico;

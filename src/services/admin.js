@@ -17,10 +17,7 @@ class AdminServico {
 
   async alterarStatusUsuario(id, status, adminId) {
     if (id === adminId && status === 'BLOQUEADO') {
-      throw criarErro(
-        'Você não pode bloquear sua própria conta.',
-        403
-      );
+      throw criarErro('Você não pode bloquear sua própria conta.', 403);
     }
 
     const usuario = await this.usuario.findByPk(id);

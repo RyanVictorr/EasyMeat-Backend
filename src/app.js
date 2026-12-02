@@ -19,10 +19,12 @@ if (!fs.existsSync(pastaTemp)) {
 }
 
 // Configurações e middlewares do Express.
-app.use(cors({
-  origin: env.cliente_url,
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: env.cliente_url,
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

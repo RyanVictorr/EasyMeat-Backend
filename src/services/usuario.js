@@ -36,7 +36,9 @@ class UsuarioServico {
     }
 
     if (dados.email && dados.email !== usuario.email) {
-      const emailExistente = await this.usuario.findOne({ where: { email: String(dados.email).trim().toLowerCase() } });
+      const emailExistente = await this.usuario.findOne({
+        where: { email: String(dados.email).trim().toLowerCase() },
+      });
       if (emailExistente && emailExistente.id !== usuario.id) {
         throw criarErro('Este e-mail já está em uso por outra conta.', 409);
       }
@@ -60,8 +62,10 @@ class UsuarioServico {
         const resto = (soma * 10) % 11;
         return resto === 10 ? 0 : resto;
       };
-      if (calc(digits.slice(0, 9)) !== Number(digits[9]) ||
-          calc(digits.slice(0, 10)) !== Number(digits[10])) {
+      if (
+        calc(digits.slice(0, 9)) !== Number(digits[9]) ||
+        calc(digits.slice(0, 10)) !== Number(digits[10])
+      ) {
         throw criarErro('CPF inválido.', 400);
       }
       const cpfExistente = await this.usuario.findOne({ where: { cpf: digits } });
@@ -87,16 +91,22 @@ class UsuarioServico {
 
   async alterarSenha(usuarioId, senhaAtual, novaSenha) {
     const usuario = await this.usuario.findByPk(usuarioId);
+
     if (!usuario) {
       throw criarErro('Usuário não encontrado.', 404);
     }
 
     const senhaCorreta = bcrypt.compareSync(senhaAtual, usuario.senha);
+
     if (!senhaCorreta) {
       throw criarErro('A senha atual está incorreta.', 400);
     }
 
     usuario.senha = bcrypt.hashSync(novaSenha, env.bcrypt_salt);
+
+    // Invalida todas as sessões anteriores do usuário.
+    usuario.tokenVersion += 1;
+
     await usuario.save();
 
     return { message: 'Senha alterada com sucesso.' };

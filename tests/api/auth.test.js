@@ -1,4 +1,3 @@
-
 process.env.NODE_ENV = 'test';
 
 process.env.ROTAS_PUBLICAS = [
@@ -17,18 +16,13 @@ const { Op } = require('sequelize');
 const app = require('../../src/app');
 const env = require('../../src/config/env');
 
-const {
-  sequelize,
-  usuario,
-} = require('../../src/models');
+const { sequelize, usuario } = require('../../src/models');
 
 const emailsCriados = [];
 let bancoConectado = false;
 
 function gerarEmailTeste() {
-  const identificador = `${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
+  const identificador = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   const email = `teste-${identificador}@easymeat.test`;
 
@@ -68,9 +62,7 @@ beforeAll(async () => {
   }
 
   if (sequelize.config.database === env.banco.database) {
-    throw new Error(
-      'O banco de testes não pode ser o mesmo banco de desenvolvimento.'
-    );
+    throw new Error('O banco de testes não pode ser o mesmo banco de desenvolvimento.');
   }
 
   await sequelize.authenticate();
@@ -98,13 +90,10 @@ afterAll(async () => {
 });
 
 describe('API - Autenticação', () => {
-
   test('AUTH-001: deve cadastrar um comprador com dados válidos', async () => {
     const dados = dadosComprador();
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(201);
     expect(resposta.body.success).toBe(true);
@@ -117,9 +106,7 @@ describe('API - Autenticação', () => {
 
     expect(usuarioSalvo).not.toBeNull();
 
-    expect(
-      await bcrypt.compare(dados.senha, usuarioSalvo.senha)
-    ).toBe(true);
+    expect(await bcrypt.compare(dados.senha, usuarioSalvo.senha)).toBe(true);
 
     const cookies = resposta.headers['set-cookie'];
 
@@ -131,15 +118,11 @@ describe('API - Autenticação', () => {
   test('AUTH-002: não deve permitir cadastro com e-mail duplicado', async () => {
     const dados = dadosComprador();
 
-    const primeiroCadastro = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const primeiroCadastro = await request(app).post('/auth/register').send(dados);
 
     expect(primeiroCadastro.status).toBe(201);
 
-    const segundoCadastro = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const segundoCadastro = await request(app).post('/auth/register').send(dados);
 
     expect(segundoCadastro.status).toBe(409);
   });
@@ -150,9 +133,7 @@ describe('API - Autenticação', () => {
     dados.email = 'email-invalido';
     dados.senha = '123';
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(422);
     expect(resposta.body.message).toBe('Dados inválidos.');
@@ -168,9 +149,7 @@ describe('API - Autenticação', () => {
   test('AUTH-004: deve cadastrar vendedor com CPF válido', async () => {
     const dados = dadosVendedor();
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(201);
     expect(resposta.body.usuario.email).toBe(dados.email);
@@ -188,9 +167,7 @@ describe('API - Autenticação', () => {
 
     delete dados.cpf;
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(422);
   });
@@ -200,9 +177,7 @@ describe('API - Autenticação', () => {
 
     dados.cpf = '11111111111';
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(422);
   });
@@ -212,9 +187,7 @@ describe('API - Autenticação', () => {
 
     dados.cpf = 52998224725;
 
-    const resposta = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const resposta = await request(app).post('/auth/register').send(dados);
 
     expect(resposta.status).toBe(422);
   });
@@ -222,44 +195,34 @@ describe('API - Autenticação', () => {
   test('AUTH-008: deve autenticar usuário com credenciais válidas', async () => {
     const dados = dadosComprador();
 
-    const cadastro = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const cadastro = await request(app).post('/auth/register').send(dados);
 
     expect(cadastro.status).toBe(201);
 
-    const resposta = await request(app)
-      .post('/auth/login')
-      .send({
-        email: dados.email,
-        senha: dados.senha,
-      });
+    const resposta = await request(app).post('/auth/login').send({
+      email: dados.email,
+      senha: dados.senha,
+    });
 
     expect(resposta.status).toBe(200);
     expect(resposta.body.success).toBe(true);
     expect(resposta.body.usuario.email).toBe(dados.email);
 
     expect(resposta.headers['set-cookie']).toBeDefined();
-    expect(
-      resposta.headers['set-cookie'].join(';')
-    ).toMatch(/HttpOnly/i);
+    expect(resposta.headers['set-cookie'].join(';')).toMatch(/HttpOnly/i);
   });
 
   test('AUTH-009: deve rejeitar login com senha incorreta', async () => {
     const dados = dadosComprador();
 
-    const cadastro = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const cadastro = await request(app).post('/auth/register').send(dados);
 
     expect(cadastro.status).toBe(201);
 
-    const resposta = await request(app)
-      .post('/auth/login')
-      .send({
-        email: dados.email,
-        senha: 'SenhaIncorreta',
-      });
+    const resposta = await request(app).post('/auth/login').send({
+      email: dados.email,
+      senha: 'SenhaIncorreta',
+    });
 
     expect(resposta.status).toBe(401);
     expect(resposta.body.message).toBe('Credenciais inválidas.');
@@ -281,25 +244,19 @@ describe('API - Autenticação', () => {
       premium: false,
     });
 
-    const resposta = await request(app)
-      .post('/auth/login')
-      .send({
-        email: dados.email,
-        senha: dados.senha,
-      });
+    const resposta = await request(app).post('/auth/login').send({
+      email: dados.email,
+      senha: dados.senha,
+    });
 
     expect(resposta.status).toBe(403);
-    expect(resposta.body.message).toBe(
-      'Sua conta está bloqueada. Entre em contato com o suporte.'
-    );
+    expect(resposta.body.message).toBe('Sua conta está bloqueada. Entre em contato com o suporte.');
   });
 
   test('AUTH-011: deve consultar os dados do usuário autenticado', async () => {
     const dados = dadosComprador();
 
-    const cadastro = await request(app)
-      .post('/auth/register')
-      .send(dados);
+    const cadastro = await request(app).post('/auth/register').send(dados);
 
     expect(cadastro.status).toBe(201);
 
@@ -309,13 +266,10 @@ describe('API - Autenticação', () => {
       .find((item) => item.startsWith(`${env.jwt_cookie_nome}=`))
       .split(';')[0];
 
-    const resposta = await request(app)
-      .get('/auth/me')
-      .set('Cookie', cookieToken);
+    const resposta = await request(app).get('/auth/me').set('Cookie', cookieToken);
 
     expect(resposta.status).toBe(200);
     expect(resposta.body.usuario.email).toBe(dados.email);
     expect(resposta.body.usuario.senha).toBeUndefined();
   });
-
 });

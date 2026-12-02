@@ -26,7 +26,9 @@ rota.put(
     body('telefone').trim().isLength({ min: 10 }).withMessage('Telefone inválido.'),
     body('cidade').trim().notEmpty().withMessage('Cidade é obrigatória.'),
     body('estado').trim().isLength({ min: 2, max: 2 }).withMessage('Estado inválido.'),
-    body('senhaAtual').notEmpty().withMessage('Senha atual é obrigatória para confirmar a alteração.'),
+    body('senhaAtual')
+      .notEmpty()
+      .withMessage('Senha atual é obrigatória para confirmar a alteração.'),
   ],
   validarRequisicao,
   async (req, res) => {
@@ -43,12 +45,18 @@ rota.put(
   '/perfil/senha',
   [
     body('senhaAtual').notEmpty().withMessage('Senha atual é obrigatória.'),
-    body('novaSenha').isLength({ min: 6 }).withMessage('A nova senha deve ter no mínimo 6 caracteres.'),
+    body('novaSenha')
+      .isLength({ min: 6 })
+      .withMessage('A nova senha deve ter no mínimo 6 caracteres.'),
   ],
   validarRequisicao,
   async (req, res) => {
     try {
-      const resposta = await usuarioServico.alterarSenha(req.usuario.id, req.body.senhaAtual, req.body.novaSenha);
+      const resposta = await usuarioServico.alterarSenha(
+        req.usuario.id,
+        req.body.senhaAtual,
+        req.body.novaSenha
+      );
       return res.status(200).json(resposta);
     } catch (erro) {
       return tratarErro(res, erro);

@@ -22,10 +22,7 @@ async function garantirAdminPadrao() {
   await usuario.create({
     nome: env.default_admin.nome || 'Administrador',
     email: env.default_admin.email.toLowerCase(),
-    senha: bcrypt.hashSync(
-      env.default_admin.senha,
-      env.bcrypt_salt
-    ),
+    senha: bcrypt.hashSync(env.default_admin.senha, env.bcrypt_salt),
     telefone: env.default_admin.telefone || '11999999999',
     cidade: env.default_admin.cidade || 'São Paulo',
     estado: (env.default_admin.estado || 'SP').toUpperCase(),
@@ -45,9 +42,7 @@ async function iniciarServidor() {
     await garantirAdminPadrao();
 
     const servidor = app.listen(env.porta, () => {
-      console.log(
-        `Easy Meat API rodando na porta ${env.porta}`
-      );
+      console.log(`Easy Meat API rodando na porta ${env.porta}`);
     });
 
     return servidor;

@@ -31,9 +31,7 @@ function rotaPublica(req) {
 
   const caminho = combinarCaminho(req.baseUrl, req.path);
 
-  return env.rotas_publicas.some((padrao) =>
-    correspondePadrao(padrao, req.method, caminho)
-  );
+  return env.rotas_publicas.some((padrao) => correspondePadrao(padrao, req.method, caminho));
 }
 
 function extrairToken(req) {
@@ -67,7 +65,7 @@ async function verificarToken(req, res, next) {
   let payload;
 
   try {
-    payload = jwt.verify(token, env.jwt_secret,{
+    payload = jwt.verify(token, env.jwt_secret, {
       algorithms: ['HS256'],
     });
   } catch (_erro) {
@@ -115,6 +113,18 @@ async function verificarToken(req, res, next) {
       });
     }
 
+    // Verifica se a versão do token continua válida.
+    if (
+      !Number.isInteger(payload.tokenVersion) ||
+      payload.tokenVersion !== usuarioAutenticado.tokenVersion
+    ) {
+      if (publico) {
+        return next();
+      }
+      return res.status(401).json({
+        message: 'Sessão inválida. Faça login novamente.',
+      });
+    }
     // Utiliza os dados atuais do banco, não os dados do JWT.
     req.usuario = {
       id: usuarioAutenticado.id,
@@ -139,10 +149,7 @@ function exigirAdmin(req, res, next) {
 }
 
 function exigirVendedorOuAdmin(req, res, next) {
-  if (
-    !req.usuario ||
-    !['VENDEDOR', 'ADMIN'].includes(req.usuario.tipoUsuario)
-  ) {
+  if (!req.usuario || !['VENDEDOR', 'ADMIN'].includes(req.usuario.tipoUsuario)) {
     return res.status(403).json({
       message: 'Acesso permitido apenas para vendedores ou administradores.',
     });

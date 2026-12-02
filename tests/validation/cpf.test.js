@@ -1,4 +1,3 @@
-
 const validarCpf = require('../../src/validation/cpf');
 
 describe('Validação de CPF', () => {

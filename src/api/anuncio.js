@@ -49,7 +49,9 @@ rota.get('/destaques', async (req, res) => {
 
 rota.get('/:id', async (req, res) => {
   try {
-    const resposta = await anuncioServico.buscarPorId(req.params.id, { incrementarVisualizacao: true });
+    const resposta = await anuncioServico.buscarPorId(req.params.id, {
+      incrementarVisualizacao: true,
+    });
     return res.status(200).json(resposta);
   } catch (erro) {
     return tratarErro(res, erro);
@@ -63,7 +65,9 @@ rota.post(
   [
     body('titulo').trim().notEmpty().withMessage('Título é obrigatório.'),
     body('descricao').trim().notEmpty().withMessage('Descrição é obrigatória.'),
-    body('categoria').isIn(['BOVINA', 'SUINA', 'FRANGO', 'OUTROS']).withMessage('Categoria inválida.'),
+    body('categoria')
+      .isIn(['BOVINA', 'SUINA', 'FRANGO', 'OUTROS'])
+      .withMessage('Categoria inválida.'),
     body('tipoCarne').trim().notEmpty().withMessage('Tipo de carne é obrigatório.'),
     body('quantidade').isFloat({ gt: 0 }).withMessage('Quantidade deve ser maior que zero.'),
     body('preco').isFloat({ gt: 0 }).withMessage('Preço deve ser maior que zero.'),
@@ -73,7 +77,11 @@ rota.post(
   validarRequisicao,
   async (req, res) => {
     try {
-      const resposta = await anuncioServico.criar(req.usuario.id, req.body, obterArquivosAnuncio(req));
+      const resposta = await anuncioServico.criar(
+        req.usuario.id,
+        req.body,
+        obterArquivosAnuncio(req)
+      );
       return res.status(201).json(resposta);
     } catch (erro) {
       return tratarErro(res, erro);
@@ -88,9 +96,15 @@ rota.put(
   [
     body('titulo').optional().trim().notEmpty().withMessage('Título inválido.'),
     body('descricao').optional().trim().notEmpty().withMessage('Descrição inválida.'),
-    body('categoria').optional().isIn(['BOVINA', 'SUINA', 'FRANGO', 'OUTROS']).withMessage('Categoria inválida.'),
+    body('categoria')
+      .optional()
+      .isIn(['BOVINA', 'SUINA', 'FRANGO', 'OUTROS'])
+      .withMessage('Categoria inválida.'),
     body('tipoCarne').optional().trim().notEmpty().withMessage('Tipo de carne inválido.'),
-    body('quantidade').optional().isFloat({ gt: 0 }).withMessage('Quantidade deve ser maior que zero.'),
+    body('quantidade')
+      .optional()
+      .isFloat({ gt: 0 })
+      .withMessage('Quantidade deve ser maior que zero.'),
     body('preco').optional().isFloat({ gt: 0 }).withMessage('Preço deve ser maior que zero.'),
     body('estado').optional().trim().isLength({ min: 2, max: 2 }).withMessage('Estado inválido.'),
     body('status').optional().isIn(['ATIVO', 'PAUSADO', 'VENDIDO']).withMessage('Status inválido.'),
@@ -98,9 +112,15 @@ rota.put(
   validarRequisicao,
   async (req, res) => {
     try {
-      const resposta = await anuncioServico.atualizar(req.params.id, req.usuario.id, req.body, obterArquivosAnuncio(req), {
-        admin: req.usuario.tipoUsuario === 'ADMIN',
-      });
+      const resposta = await anuncioServico.atualizar(
+        req.params.id,
+        req.usuario.id,
+        req.body,
+        obterArquivosAnuncio(req),
+        {
+          admin: req.usuario.tipoUsuario === 'ADMIN',
+        }
+      );
       return res.status(200).json(resposta);
     } catch (erro) {
       return tratarErro(res, erro);
@@ -121,9 +141,14 @@ rota.delete('/:id', exigirVendedorOuAdmin, async (req, res) => {
 
 rota.put('/:id/destaque', exigirVendedorOuAdmin, async (req, res) => {
   try {
-    const resposta = await anuncioServico.ativarDestaque(req.params.id, req.usuario.id, req.body?.destaque, {
-      admin: req.usuario.tipoUsuario === 'ADMIN',
-    });
+    const resposta = await anuncioServico.ativarDestaque(
+      req.params.id,
+      req.usuario.id,
+      req.body?.destaque,
+      {
+        admin: req.usuario.tipoUsuario === 'ADMIN',
+      }
+    );
     return res.status(200).json(resposta);
   } catch (erro) {
     return tratarErro(res, erro);

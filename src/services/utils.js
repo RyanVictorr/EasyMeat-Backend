@@ -70,7 +70,10 @@ function serializarAnuncio(anuncio) {
     descricao: origem.descricao,
     categoria: origem.categoria,
     tipoCarne: origem.tipoCarne,
-    quantidade: origem.quantidade !== undefined && origem.quantidade !== null ? Number(origem.quantidade) : null,
+    quantidade:
+      origem.quantidade !== undefined && origem.quantidade !== null
+        ? Number(origem.quantidade)
+        : null,
     preco: origem.preco !== undefined && origem.preco !== null ? Number(origem.preco) : null,
     cidade: origem.cidade,
     estado: origem.estado,

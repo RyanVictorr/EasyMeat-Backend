@@ -67,18 +67,43 @@ async function uploadImagem(caminhoTemporario, pasta = 'geral') {
 
 async function removerImagem(publicId, url) {
   if (publicId && cloudinaryHabilitado) {
-    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
-    return;
+    const resultado = await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image',
+    });
+
+    // A imagem foi removida ou já não existia.
+    if (
+      resultado.result === 'ok' ||
+      resultado.result === 'not found'
+    ) {
+      return true;
+    }
+
+    throw new Error(
+      `Falha ao remover imagem do Cloudinary: ${resultado.result}`
+    );
   }
 
   if (url && url.startsWith(`${env.api_url}/uploads/`)) {
-    const caminhoLocal = url.replace(`${env.api_url}/uploads/`, '');
-    const arquivo = path.join(pastaUploadsPublicos, caminhoLocal);
+    const caminhoLocal = url.replace(
+      `${env.api_url}/uploads/`,
+      ''
+    );
+
+    const caminhoBase = path.resolve(pastaUploadsPublicos);
+    const arquivo = path.resolve(caminhoBase, caminhoRelativo);
+
+    if (!arquivo.startsWith(`${caminhoBase}${path.sep}`)) {
+      throw new Error('Caminho de arquivo inválido.');
+    }
 
     if (fs.existsSync(arquivo)) {
       fs.unlinkSync(arquivo);
     }
+    // O arquivo foi removido ou já não existia.
+    return true;
   }
+  throw new Error('Não foi possível identificar a origem da imagem.');
 }
 
 module.exports = {
